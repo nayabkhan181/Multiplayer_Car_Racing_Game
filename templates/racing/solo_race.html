@@ -1,0 +1,136 @@
+{% extends 'racing/base.html' %}
+{% load static %}
+
+{% block title %}Solo Race &mdash; {{ selected_track.name }}{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.25rem;">
+    <div>
+        <h1 class="section-title" style="margin-bottom:0.2rem;">Solo <span>Circuit</span> &mdash; {{ selected_track.name }}</h1>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Driving: <strong style="color:var(--neon-cyan);">{{ car.name }}</strong> &bull; AI Difficulty: <strong style="color:var(--neon-pink); text-transform:uppercase;">{{ difficulty }}</strong>{% if tournament_slug %} &bull; <span class="badge badge-amber">Tournament Run</span>{% endif %}</p>
+    </div>
+    <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+        {% for t in tracks %}
+        <a href="?track={{ t.slug }}&difficulty={{ difficulty }}{% if tournament_slug %}&tournament={{ tournament_slug }}{% endif %}" class="btn btn-sm {% if t.id == selected_track.id %}btn-primary{% else %}btn-outline{% endif %}">{{ t.name }}</a>
+        {% endfor %}
+    </div>
+</div>
+
+<div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem; align-items:center;">
+    <span style="font-size:0.85rem; color:var(--text-muted);">AI Difficulty:</span>
+    {% for d in 'easy,medium,hard,insane'|make_list %}{% endfor %}
+    <a href="?track={{ selected_track.slug }}&difficulty=easy{% if tournament_slug %}&tournament={{ tournament_slug }}{% endif %}" class="btn btn-sm {% if difficulty == 'easy' %}btn-success{% else %}btn-outline{% endif %}">Easy</a>
+    <a href="?track={{ selected_track.slug }}&difficulty=medium{% if tournament_slug %}&tournament={{ tournament_slug }}{% endif %}" class="btn btn-sm {% if difficulty == 'medium' %}btn-primary{% else %}btn-outline{% endif %}">Medium</a>
+    <a href="?track={{ selected_track.slug }}&difficulty=hard{% if tournament_slug %}&tournament={{ tournament_slug }}{% endif %}" class="btn btn-sm {% if difficulty == 'hard' %}btn-secondary{% else %}btn-outline{% endif %}">Hard</a>
+    <a href="?track={{ selected_track.slug }}&difficulty=insane{% if tournament_slug %}&tournament={{ tournament_slug }}{% endif %}" class="btn btn-sm {% if difficulty == 'insane' %}btn-secondary{% else %}btn-outline{% endif %}">Insane</a>
+</div>
+
+<div class="race-arena">
+    <div>
+        <div class="canvas-wrapper">
+            <canvas id="raceCanvas" width="720" height="560"></canvas>
+
+            <div class="hud-overlay">
+                <div class="hud-top">
+                    <div class="hud-pill"><small>Rank</small><span id="hudRank">1 / 4</span></div>
+                    <div class="hud-pill"><small>Speed</small><span id="hudSpeed">0 km/h</span></div>
+                    <div class="hud-pill"><small>Nitro</small><span id="hudNitro" style="color:var(--neon-cyan);">100%</span></div>
+                    <div class="hud-pill"><small>Distance</small><span id="hudDistance">0 / {{ selected_track.distance_goal }}m</span></div>
+                    <div class="hud-pill"><small>Time</small><span id="hudTime">0.0s</span></div>
+                    <div class="hud-pill"><small>Score</small><span id="hudScore">0</span></div>
+                </div>
+            </div>
+
+            <div id="countdownOverlay" class="countdown-overlay hidden">
+                <div style="font-family:var(--font-display); color:var(--text-muted); letter-spacing:2px;">GET READY</div>
+                <div id="countdownNumber" class="countdown-number">3</div>
+            </div>
+
+            <div id="pauseOverlay" class="modal-overlay hidden">
+                <h2 style="font-family:var(--font-display); font-size:2rem; margin-bottom:1rem;">RACE PAUSED</h2>
+                <div style="display:flex; gap:0.85rem;">
+                    <button id="resumeBtn" class="btn btn-primary">Resume</button>
+                    <button id="restartPauseBtn" class="btn btn-outline">Restart</button>
+                </div>
+            </div>
+
+            <div id="resultOverlay" class="modal-overlay hidden">
+                <h2 id="resultTitle" style="font-family:var(--font-display); font-size:2.2rem; color:var(--neon-cyan); margin-bottom:0.75rem;">FINISHED!</h2>
+                <div id="resultStats" style="margin-bottom:1.5rem; line-height:1.8;"></div>
+                <div style="display:flex; gap:0.85rem; flex-wrap:wrap; justify-content:center;">
+                    <button id="playAgainBtn" class="btn btn-primary">Race Again</button>
+                    <a href="{% url 'garage' %}" class="btn btn-outline">Garage</a>
+                    <a href="{% url 'leaderboard' %}" class="btn btn-secondary">Leaderboard</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="touch-controls">
+            <div class="touch-group">
+                <button id="btnLeft" class="touch-btn">◀</button>
+                <button id="btnRight" class="touch-btn">▶</button>
+            </div>
+            <div class="touch-group">
+                <button id="btnNitro" class="touch-btn" style="border-color:var(--neon-cyan); color:var(--neon-cyan);">NITRO</button>
+                <button id="btnBrake" class="touch-btn">BRK</button>
+                <button id="btnGas" class="touch-btn" style="border-color:var(--neon-lime); color:var(--neon-lime);">GAS</button>
+            </div>
+        </div>
+    </div>
+
+    <aside class="card">
+        <h3 style="font-family:var(--font-display); margin-bottom:0.75rem;">Live Standings</h3>
+        <div id="liveStandings" style="display:flex; flex-direction:column; gap:0.5rem; margin-bottom:1.1rem;"></div>
+
+        <h4 style="font-family:var(--font-display); font-size:0.9rem; margin-bottom:0.5rem;">Controls</h4>
+        <div style="display:flex; flex-direction:column; gap:0.35rem; font-size:0.82rem; color:var(--text-muted); margin-bottom:1rem;">
+            <div><strong style="color:var(--text-primary);">W / ↑</strong> Accelerate &bull; <strong style="color:var(--text-primary);">S / ↓</strong> Brake</div>
+            <div><strong style="color:var(--text-primary);">A D / ← →</strong> Steer &bull; <strong style="color:var(--neon-cyan);">Space</strong> Nitro</div>
+            <div><strong style="color:var(--text-primary);">P / Esc</strong> Pause</div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:0.55rem;">
+            <button id="startSoloBtn" class="btn btn-primary">▶ Restart Race</button>
+            <button id="pauseBtn" class="btn btn-outline">⏸ Pause</button>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+                <button id="sfxToggleBtn" class="btn btn-outline btn-sm">🔊 SFX: ON</button>
+                <button id="musicToggleBtn" class="btn btn-outline btn-sm">🎵 Music: OFF</button>
+            </div>
+            <a href="{% url 'lobby' %}" class="btn btn-secondary">Multiplayer Lobby</a>
+        </div>
+    </aside>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/audio.js' %}"></script>
+<script src="{% static 'js/game.js' %}"></script>
+<script>
+    const gameConfig = {{ game_config_json|safe }};
+    const liveStandings = document.getElementById('liveStandings');
+    const engine = new ApexRacingEngine(gameConfig, {
+        onUpdateStandings: (standings) => {
+            const goal = gameConfig.track.distanceGoal;
+            liveStandings.innerHTML = standings.map((s, idx) => {
+                const pct = Math.min(100, Math.round((s.distance / goal) * 100));
+                return `
+                    <div style="padding:0.45rem 0.6rem; border-radius:8px; background:rgba(7,9,19,0.65); border:1px solid ${s.isSelf ? 'var(--neon-cyan)' : 'var(--border-glass)'};">
+                        <div style="display:flex; justify-content:space-between; font-size:0.8rem;">
+                            <strong>#${idx + 1} ${s.username}</strong>
+                            <span>${s.finished ? '🏁' : pct + '%'}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+    });
+    engine.reset(Date.now());
+    engine.render();
+
+    document.getElementById('startSoloBtn').addEventListener('click', () => engine.startWithCountdown(Date.now()));
+    document.getElementById('playAgainBtn').addEventListener('click', () => engine.startWithCountdown(Date.now()));
+    document.getElementById('restartPauseBtn').addEventListener('click', () => engine.startWithCountdown(Date.now()));
+
+    engine.startWithCountdown(Date.now());
+</script>
+{% endblock %}

@@ -1,0 +1,198 @@
+{% extends 'racing/base.html' %}
+
+{% block title %}Dashboard &mdash; Apex Neon Racing{% endblock %}
+
+{% block content %}
+<!-- Personalized Player Dashboard Hero -->
+<section class="hero">
+    <div>
+        <div style="display:flex; align-items:center; gap:1rem; margin-bottom:1.1rem;">
+            <img src="{{ profile.avatar_url }}" alt="{{ user.username }}" style="width:66px; height:66px; border-radius:50%; object-fit:cover; border:2px solid var(--neon-cyan); box-shadow: var(--shadow-cyan);">
+            <div>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.35rem;">
+                    <span class="hero-badge" style="margin-bottom:0;">{{ profile.rank_title|upper }}</span>
+                    <span class="badge badge-pink">GLOBAL #{{ global_rank }}</span>
+                </div>
+                <div class="dash-welcome" style="font-family:var(--font-display); font-size:1.25rem; font-weight:800;"><span class="char-animate">Welcome back,</span> <span style="color:var(--neon-cyan);">{{ user.username }}</span></div>
+            </div>
+        </div>
+
+        <h1 class="hero-loop-heading"><span class="char-animate">Ready to Hit</span> <span class="glow">Hyper-Speed?</span></h1>
+        <p>
+            Ride: <strong style="color:var(--text-primary);">{{ profile.selected_car.name|default:"Viper Neon S1" }}</strong>
+            &bull; Score: <strong style="color:var(--neon-cyan);">{{ profile.total_score }}</strong>
+            &bull; Win Rate: <strong style="color:var(--neon-lime);">{{ profile.win_rate }}%</strong>
+        </p>
+
+        <div class="hero-cta">
+            <a href="{% url 'solo_play' %}" class="btn btn-primary">▶ Play Now</a>
+            <a href="{% url 'create_room' %}" class="btn btn-secondary">+ Create Room</a>
+            <a href="{% url 'lobby' %}" class="btn btn-outline">Join Room</a>
+            <a href="{% url 'garage' %}" class="btn btn-outline">Garage &amp; Upgrades</a>
+            <a href="{% url 'tournaments' %}" class="btn btn-outline">Tournaments</a>
+            <a href="{% url 'friends' %}" class="btn btn-outline">Friends{% if pending_requests %} ({{ pending_requests }}){% endif %}</a>
+            <a href="{% url 'logout' %}" class="btn btn-outline" style="border-color: rgba(255, 0, 127, 0.4); color: var(--neon-pink);">Logout</a>
+        </div>
+    </div>
+
+    <div class="hero-visual">
+        <div class="hero-speed-card">
+            <div style="font-family: var(--font-display); font-size: 2rem; color: var(--neon-amber); font-weight: 900;">🪙 {{ profile.coins }} COINS</div>
+            <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 0.25rem;">Best: {{ profile.best_score }} pts &bull; Wins: {{ profile.total_wins }} / {{ profile.races_played }}</p>
+            <hr style="border-color: var(--border-glass); margin: 1rem 0;">
+            <form method="post" action="{% url 'join_room' %}" style="display: flex; gap: 0.5rem;">
+                {% csrf_token %}
+                {{ join_form.code }}
+                <button type="submit" class="btn btn-primary btn-sm">Join</button>
+            </form>
+            <small style="display:block; color: var(--text-muted); margin-top: 0.5rem;">Enter a 6-character room code to join a private race.</small>
+        </div>
+    </div>
+</section>
+
+<!-- Game History & Leaderboard -->
+<div class="grid-2" style="margin-bottom: 2rem;">
+    <section class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <h2 class="section-title" style="margin-bottom:0;">Recent <span>Races</span></h2>
+            <a href="{% url 'profile' %}" class="btn btn-outline btn-sm">Full History</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Track</th>
+                        <th>Mode</th>
+                        <th>Pos</th>
+                        <th>Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in recent_history %}
+                    <tr>
+                        <td>{{ r.track.name }}</td>
+                        <td>
+                            {% if r.is_multiplayer %}
+                            <span class="badge badge-pink">Multi</span>
+                            {% else %}
+                            <span class="badge badge-cyan">Solo</span>
+                            {% endif %}
+                        </td>
+                        <td>#{{ r.position }}/{{ r.total_players }}</td>
+                        <td style="color:var(--neon-cyan); font-family:var(--font-display);">{{ r.score }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" style="color:var(--text-muted);">No races yet. Click Play Now to start!</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <h2 class="section-title" style="margin-bottom:0;">Global <span>Leaderboard</span></h2>
+            <a href="{% url 'leaderboard' %}" class="btn btn-outline btn-sm">Full Board</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Player</th>
+                        <th>Wins</th>
+                        <th>Total Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in top_players %}
+                    <tr>
+                        <td><strong>{{ forloop.counter }}</strong></td>
+                        <td>{{ p.user.username }}</td>
+                        <td>{{ p.total_wins }}</td>
+                        <td style="color:var(--neon-cyan); font-family:var(--font-display);">{{ p.total_score }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" style="color:var(--text-muted);">No races recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- Tracks, Achievements & Active Tournaments -->
+<div class="grid-3">
+    <section class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <h2 class="section-title" style="margin-bottom:0; font-size:1.2rem;">Quick <span>Tracks</span></h2>
+            <a href="{% url 'solo_play' %}" class="btn btn-outline btn-sm">All</a>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:0.7rem;">
+            {% for track in tracks %}
+            <div class="dash-track-item">
+                <div>
+                    <strong class="dash-item-title">{{ track.name }}</strong>
+                    <div class="dash-item-meta">{{ track.distance_goal }}m &bull; {{ track.get_difficulty_display }}</div>
+                </div>
+                <a href="{% url 'solo_play' %}?track={{ track.slug }}" class="btn btn-primary btn-sm">Race</a>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <h2 class="section-title" style="margin-bottom:0; font-size:1.2rem;">Active <span class="dash-accent-purple">Tournaments</span></h2>
+            <a href="{% url 'tournaments' %}" class="btn btn-outline btn-sm">View</a>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:0.75rem;">
+            {% for t in active_tournaments %}
+            <div class="dash-tournament-item">
+                <div class="dash-tournament-title">{{ t.name }}</div>
+                <div class="dash-item-meta" style="margin:0.25rem 0;">{{ t.track.name }} &bull; Prize: 🪙 {{ t.prize_coins }}</div>
+                <a href="{% url 'tournaments' %}" class="btn btn-secondary btn-sm" style="margin-top:0.45rem;">Enter</a>
+            </div>
+            {% empty %}
+            <p style="color:var(--text-muted); font-size:0.88rem;">No active tournaments right now.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <h2 class="section-title" style="margin-bottom:0; font-size:1.2rem;">Your <span>Achievements</span></h2>
+            <a href="{% url 'achievements' %}" class="btn btn-outline btn-sm">All</a>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:0.65rem;">
+            {% for pa in recent_achievements %}
+            <div class="dash-ach-item">
+                <span style="font-size:1.35rem;">{{ pa.achievement.icon }}</span>
+                <div>
+                    <div style="font-weight:700; font-size:0.86rem;">{{ pa.achievement.name }}</div>
+                    <div style="font-size:0.75rem; color:var(--neon-lime);">Unlocked</div>
+                </div>
+            </div>
+            {% empty %}
+            <p style="color:var(--text-muted); font-size:0.88rem;">Complete races to unlock achievements &amp; bonus coins!</p>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.querySelectorAll('.char-animate').forEach((el) => {
+        const text = el.textContent;
+        el.textContent = '';
+        [...text].forEach((ch, idx) => {
+            const span = document.createElement('span');
+            span.className = 'char-letter';
+            span.textContent = ch === ' ' ? '\u00A0' : ch;
+            span.style.animationDelay = `${idx * 24}ms`;
+            el.appendChild(span);
+        });
+    });
+</script>
+{% endblock %}

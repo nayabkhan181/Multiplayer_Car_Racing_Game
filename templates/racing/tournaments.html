@@ -1,0 +1,57 @@
+{% extends 'racing/base.html' %}
+
+{% block title %}Tournaments &mdash; Apex Neon Racing{% endblock %}
+
+{% block content %}
+<h1 class="section-title">Active <span>Tournaments</span></h1>
+
+<div class="grid-2">
+    {% for card in tournament_cards %}
+    {% with t=card.tournament %}
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+            <span class="badge badge-pink">{{ t.track.name }}</span>
+            <span class="badge badge-amber">Prize: 🪙 {{ t.prize_coins }}</span>
+        </div>
+        <h2 style="font-family:var(--font-display); font-size:1.3rem; margin-bottom:0.4rem;">{{ t.name }}</h2>
+        <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:1rem;">{{ t.description }}</p>
+        <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:1rem;">
+            Racers Entered: <strong>{{ card.participant_count }}</strong> &bull; Ends: {{ t.ends_at|date:"M d, Y" }}
+        </div>
+
+        <div style="display:flex; gap:0.65rem; margin-bottom:1.25rem;">
+            {% if card.joined %}
+            <a href="{% url 'solo_play' %}?track={{ t.track.slug }}&tournament={{ t.slug }}" class="btn btn-primary btn-sm">▶ Race Now in Tournament</a>
+            {% else %}
+            <form method="post" action="{% url 'join_tournament' t.slug %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary btn-sm">Join Tournament</button>
+            </form>
+            {% endif %}
+        </div>
+
+        <h4 style="font-family:var(--font-display); font-size:0.9rem; margin-bottom:0.5rem;">Top Standings</h4>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Racer</th><th>Best Score</th><th>Runs</th></tr></thead>
+                <tbody>
+                    {% for e in card.entries %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>{{ e.user.username }}</td>
+                        <td style="color:var(--neon-cyan); font-family:var(--font-display);">{{ e.best_score }}</td>
+                        <td>{{ e.races_completed }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" style="color:var(--text-muted);">No scores posted yet. Be the first!</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endwith %}
+    {% empty %}
+    <div class="card"><p style="color:var(--text-muted);">No active tournaments right now.</p></div>
+    {% endfor %}
+</div>
+{% endblock %}

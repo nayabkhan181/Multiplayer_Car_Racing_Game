@@ -1,0 +1,50 @@
+{% extends 'racing/base.html' %}
+
+{% block title %}Login &mdash; Apex Neon Racing{% endblock %}
+
+{% block content %}
+<div class="auth-stage">
+    <div class="auth-speed-lines"></div>
+    <div class="card auth-card" style="border-color: rgba(0, 243, 255, 0.28); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);">
+        <div style="text-align: center; margin-bottom: 1.5rem;">
+            <span class="hero-badge" style="margin-bottom: 0.75rem;">PIT LANE ACCESS</span>
+            <h1 class="section-title" style="justify-content: center; margin-bottom: 0.35rem;">Racer <span>Login</span></h1>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Sign in with your username or email to enter the grid.</p>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="{{ form.identifier.id_for_label }}">Username or Email</label>
+                {{ form.identifier }}
+                {% if form.identifier.errors %}
+                <small style="color: #ff6b6b;">{{ form.identifier.errors|striptags }}</small>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <label for="{{ form.password.id_for_label }}">Password</label>
+                    <a href="{% url 'password_reset' %}" style="font-size:0.8rem; color:var(--neon-cyan);">Forgot password?</a>
+                </div>
+                <div class="password-wrap">
+                    {{ form.password }}
+                    <button type="button" class="pw-toggle" aria-label="Toggle password visibility">👁</button>
+                </div>
+                {% if form.password.errors %}
+                <small style="color: #ff6b6b;">{{ form.password.errors|striptags }}</small>
+                {% endif %}
+            </div>
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-error" style="margin-bottom: 1rem;">{{ form.non_field_errors|striptags }}</div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.25rem;">Login</button>
+        </form>
+
+        <p style="margin-top: 1.4rem; text-align: center; color: var(--text-muted); font-size: 0.92rem;">
+            Don't have an account? <a href="{% url 'register' %}" style="color: var(--neon-cyan); font-weight: 600;">Register</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

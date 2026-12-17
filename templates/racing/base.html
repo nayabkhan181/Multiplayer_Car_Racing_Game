@@ -1,0 +1,116 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Apex Neon Racing{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <script>
+        (function () {
+            const saved = localStorage.getItem('apex-theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', saved);
+        })();
+    </script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container nav-inner">
+            <a href="{% url 'home' %}" class="brand">
+                <span>⚡</span>
+                <span>APEX <span class="brand-accent">NEON</span></span>
+            </a>
+
+            {% if user.is_authenticated %}
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle Menu">☰</button>
+
+            <ul class="nav-links" id="navLinks">
+                <li><a href="{% url 'home' %}">Dashboard</a></li>
+                <li><a href="{% url 'solo_play' %}">Play Solo</a></li>
+                <li><a href="{% url 'lobby' %}">Multiplayer</a></li>
+                <li><a href="{% url 'garage' %}">Garage</a></li>
+                <li><a href="{% url 'tournaments' %}">Tournaments</a></li>
+                <li><a href="{% url 'friends' %}">Friends</a></li>
+                <li><a href="{% url 'leaderboard' %}">Leaderboard</a></li>
+                <li><a href="{% url 'profile' %}">Profile</a></li>
+                {% if user.is_staff %}
+                <li><a href="{% url 'admin_dashboard' %}">Admin</a></li>
+                {% endif %}
+            </ul>
+            {% endif %}
+
+            <div class="nav-actions">
+                <button type="button" id="themeToggle" class="btn btn-outline btn-sm" title="Switch Dark / White Theme" aria-label="Toggle Theme">☀️</button>
+                {% if user.is_authenticated %}
+                    <span class="coin-pill" title="Earned Coins">🪙 {{ user.profile.coins }}</span>
+                    <a href="{% url 'profile' %}" class="btn btn-outline btn-sm" style="gap:0.45rem;">
+                        <img src="{{ user.profile.avatar_url }}" alt="{{ user.username }}" class="nav-avatar">
+                        <span>{{ user.username }}</span>
+                    </a>
+                    <a href="{% url 'logout' %}" class="btn btn-sm btn-outline">Logout</a>
+                {% else %}
+                    <a href="{% url 'login' %}" class="btn btn-outline btn-sm">Login</a>
+                    <a href="{% url 'register' %}" class="btn btn-primary btn-sm">Sign Up</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <div class="container">
+            {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>Apex Neon Racing &mdash; Real-Time Multiplayer 2D Car Racing powered by Django, Channels &amp; HTML5 Canvas</p>
+        </div>
+    </footer>
+
+    <script>
+        const navToggle = document.getElementById('navToggle');
+        const navLinks = document.getElementById('navLinks');
+        if (navToggle && navLinks) {
+            navToggle.addEventListener('click', () => navLinks.classList.toggle('open'));
+        }
+        const themeToggle = document.getElementById('themeToggle');
+        if (themeToggle) {
+            const syncIcon = () => {
+                const current = document.documentElement.getAttribute('data-theme') || 'dark';
+                themeToggle.textContent = current === 'light' ? '🌙' : '☀️';
+            };
+            syncIcon();
+            themeToggle.addEventListener('click', () => {
+                const current = document.documentElement.getAttribute('data-theme') || 'dark';
+                const next = current === 'light' ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-theme', next);
+                localStorage.setItem('apex-theme', next);
+                syncIcon();
+            });
+        }
+        document.querySelectorAll('.pw-toggle').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const input = btn.previousElementSibling;
+                if (!input) return;
+                const isPw = input.type === 'password';
+                input.type = isPw ? 'text' : 'password';
+                btn.textContent = isPw ? '🙈' : '👁';
+            });
+        });
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

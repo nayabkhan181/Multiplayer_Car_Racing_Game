@@ -1,0 +1,219 @@
+{% extends 'racing/base.html' %}
+{% load static %}
+
+{% block title %}Room {{ room.code }} &mdash; {{ room.name }}{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.25rem;">
+    <div>
+        <h1 class="section-title" style="margin-bottom:0.2rem;">{{ room.name }} <span class="badge badge-cyan" id="roomCodeBadge">{{ room.code }}</span></h1>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Track: <strong style="color:var(--neon-cyan);">{{ room.track.name }}</strong> ({{ room.track.distance_goal }}m) &bull; Host: {{ room.host.username }}</p>
+    </div>
+    <div style="display:flex; gap:0.6rem; align-items:center;">
+        <button id="copyCodeBtn" class="btn btn-outline btn-sm">Copy Room Code</button>
+        <a href="{% url 'lobby' %}" class="btn btn-outline btn-sm">Leave Room</a>
+    </div>
+</div>
+
+<!-- Lobby Waiting View -->
+<div id="lobbySection" class="grid-2">
+    <div class="card">
+        <h2 class="section-title">Connected <span>Racers</span></h2>
+        <div id="participantsList" style="display:flex; flex-direction:column; gap:0.75rem; margin-bottom:1.25rem;">
+            <p style="color:var(--text-muted);">Connecting to race server...</p>
+        </div>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+            <button id="readyBtn" class="btn btn-outline">Toggle Ready</button>
+            {% if is_host %}
+            <button id="startRaceBtn" class="btn btn-primary">▶ Start Multiplayer Race</button>
+            {% else %}
+            <span style="color:var(--text-muted); font-size:0.88rem; align-self:center;">Waiting for host ({{ room.host.username }}) to start...</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 class="section-title">Pit Lane <span>Chat</span></h2>
+        <div id="chatLog" style="height:220px; overflow-y:auto; background:rgba(7,9,19,0.65); border:1px solid var(--border-glass); border-radius:10px; padding:0.85rem; margin-bottom:0.85rem; font-size:0.9rem;"></div>
+        <form id="chatForm" style="display:flex; gap:0.5rem;">
+            <input type="text" id="chatInput" class="form-input" placeholder="Send message to room..." maxlength="200">
+            <button type="submit" class="btn btn-secondary btn-sm">Send</button>
+        </form>
+    </div>
+</div>
+
+<!-- Live Multiplayer Race Arena -->
+<div id="raceSection" class="race-arena hidden" style="margin-top:1rem;">
+    <div>
+        <div class="canvas-wrapper">
+            <canvas id="raceCanvas" width="720" height="560"></canvas>
+
+            <div class="hud-overlay">
+                <div class="hud-top">
+                    <div class="hud-pill"><small>Rank</small><span id="hudRank">1 / 1</span></div>
+                    <div class="hud-pill"><small>Speed</small><span id="hudSpeed">0 km/h</span></div>
+                    <div class="hud-pill"><small>Nitro</small><span id="hudNitro" style="color:var(--neon-cyan);">100%</span></div>
+                    <div class="hud-pill"><small>Distance</small><span id="hudDistance">0 / {{ room.track.distance_goal }}m</span></div>
+                    <div class="hud-pill"><small>Time</small><span id="hudTime">0.0s</span></div>
+                    <div class="hud-pill"><small>Score</small><span id="hudScore">0</span></div>
+                </div>
+            </div>
+
+            <div id="countdownOverlay" class="countdown-overlay hidden">
+                <div style="font-family:var(--font-display); color:var(--text-muted); letter-spacing:2px;">MULTIPLAYER START</div>
+                <div id="countdownNumber" class="countdown-number">3</div>
+            </div>
+
+            <div id="pauseOverlay" class="modal-overlay hidden">
+                <h2 style="font-family:var(--font-display); font-size:2rem; margin-bottom:1rem;">PAUSED</h2>
+                <button id="resumeBtn" class="btn btn-primary">Resume Race</button>
+            </div>
+
+            <div id="resultOverlay" class="modal-overlay hidden">
+                <h2 id="resultTitle" style="font-family:var(--font-display); font-size:2.2rem; color:var(--neon-cyan); margin-bottom:0.75rem;">RACE COMPLETE!</h2>
+                <div id="resultStats" style="margin-bottom:1.5rem; line-height:1.8;"></div>
+                <div style="display:flex; gap:0.85rem; flex-wrap:wrap; justify-content:center;">
+                    {% if is_host %}
+                    <button id="rematchBtn" class="btn btn-primary">Back to Lobby (Rematch)</button>
+                    {% endif %}
+                    <a href="{% url 'lobby' %}" class="btn btn-outline">Exit to Lobby</a>
+                    <a href="{% url 'leaderboard' %}" class="btn btn-secondary">Leaderboard</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="touch-controls">
+            <div class="touch-group">
+                <button id="btnLeft" class="touch-btn">◀</button>
+                <button id="btnRight" class="touch-btn">▶</button>
+            </div>
+            <div class="touch-group">
+                <button id="btnNitro" class="touch-btn" style="border-color:var(--neon-cyan); color:var(--neon-cyan);">NITRO</button>
+                <button id="btnBrake" class="touch-btn">BRK</button>
+                <button id="btnGas" class="touch-btn" style="border-color:var(--neon-lime); color:var(--neon-lime);">GAS</button>
+            </div>
+        </div>
+    </div>
+
+    <aside class="card">
+        <h3 style="font-family:var(--font-display); margin-bottom:0.85rem;">Live Standings</h3>
+        <div id="liveStandings" style="display:flex; flex-direction:column; gap:0.6rem; margin-bottom:1.25rem;"></div>
+        <button id="pauseBtn" class="btn btn-outline" style="width:100%; margin-bottom:0.55rem;">⏸ Pause</button>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+            <button id="sfxToggleBtn" class="btn btn-outline btn-sm">🔊 SFX: ON</button>
+            <button id="musicToggleBtn" class="btn btn-outline btn-sm">🎵 Music: OFF</button>
+        </div>
+    </aside>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/audio.js' %}"></script>
+<script src="{% static 'js/game.js' %}"></script>
+<script>
+    const gameConfig = {{ game_config_json|safe }};
+    const wsScheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    const wsUrl = `${wsScheme}://${window.location.host}/ws/race/${gameConfig.roomCode}/`;
+    const socket = new WebSocket(wsUrl);
+
+    const lobbySection = document.getElementById('lobbySection');
+    const raceSection = document.getElementById('raceSection');
+    const participantsList = document.getElementById('participantsList');
+    const liveStandings = document.getElementById('liveStandings');
+    const chatLog = document.getElementById('chatLog');
+
+    const engine = new ApexRacingEngine(gameConfig, {
+        sendWsUpdate: (payload) => {
+            if (socket.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify(payload));
+            }
+        },
+        onUpdateStandings: (standings) => {
+            const goal = gameConfig.track.distanceGoal;
+            liveStandings.innerHTML = standings.map((s, idx) => {
+                const pct = Math.min(100, Math.round((s.distance / goal) * 100));
+                return `
+                    <div style="padding:0.6rem; border-radius:8px; background:rgba(7,9,19,0.65); border:1px solid ${s.isSelf ? 'var(--neon-cyan)' : 'var(--border-glass)'};">
+                        <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.3rem;">
+                            <strong>#${idx + 1} ${s.username}</strong>
+                            <span>${s.finished ? '🏁 Done' : pct + '%'}</span>
+                        </div>
+                        <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${pct}%;"></div></div>
+                    </div>
+                `;
+            }).join('');
+        }
+    });
+
+    function renderParticipants(participants) {
+        participantsList.innerHTML = participants.map((p) => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem; border-radius:10px; background:rgba(7,9,19,0.6); border:1px solid var(--border-glass);">
+                <div style="display:flex; align-items:center; gap:0.7rem;">
+                    <span style="display:inline-block; width:14px; height:14px; border-radius:50%; background:${p.carColor}; box-shadow:0 0 8px ${p.carColor};"></span>
+                    <div>
+                        <strong>${p.username}</strong> ${p.isHost ? '<span class="badge badge-amber">Host</span>' : ''}
+                        <div style="font-size:0.8rem; color:var(--text-muted);">${p.carName}</div>
+                    </div>
+                </div>
+                <span class="badge ${p.isReady ? 'badge-lime' : 'badge-pink'}">${p.isReady ? 'Ready' : 'Waiting'}</span>
+            </div>
+        `).join('');
+    }
+
+    socket.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === 'lobby_state') {
+            renderParticipants(data.participants || []);
+        } else if (data.type === 'room_reset') {
+            raceSection.classList.add('hidden');
+            lobbySection.classList.remove('hidden');
+            renderParticipants(data.participants || []);
+        } else if (data.type === 'race_start') {
+            lobbySection.classList.add('hidden');
+            raceSection.classList.remove('hidden');
+            engine.setParticipants(data.participants || []);
+            engine.startWithCountdown(data.seed || Date.now());
+        } else if (data.type === 'opponent_update') {
+            engine.updateOpponent(data);
+        } else if (data.type === 'chat_message') {
+            const line = document.createElement('div');
+            line.innerHTML = `<strong style="color:var(--neon-cyan);">${data.username}:</strong> ${data.message}`;
+            chatLog.appendChild(line);
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+    };
+
+    document.getElementById('readyBtn').addEventListener('click', () => {
+        socket.send(JSON.stringify({ type: 'toggle_ready' }));
+    });
+
+    const startRaceBtn = document.getElementById('startRaceBtn');
+    if (startRaceBtn) {
+        startRaceBtn.addEventListener('click', () => {
+            socket.send(JSON.stringify({ type: 'start_race' }));
+        });
+    }
+
+    const rematchBtn = document.getElementById('rematchBtn');
+    if (rematchBtn) {
+        rematchBtn.addEventListener('click', () => {
+            socket.send(JSON.stringify({ type: 'reset_room' }));
+        });
+    }
+
+    document.getElementById('chatForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('chatInput');
+        if (input.value.trim()) {
+            socket.send(JSON.stringify({ type: 'chat_message', message: input.value.trim() }));
+            input.value = '';
+        }
+    });
+
+    document.getElementById('copyCodeBtn').addEventListener('click', () => {
+        navigator.clipboard.writeText(gameConfig.roomCode);
+        document.getElementById('copyCodeBtn').textContent = 'Copied!';
+        setTimeout(() => { document.getElementById('copyCodeBtn').textContent = 'Copy Room Code'; }, 1500);
+    });
+</script>
+{% endblock %}

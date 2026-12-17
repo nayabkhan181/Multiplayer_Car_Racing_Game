@@ -1,0 +1,79 @@
+{% extends 'racing/base.html' %}
+
+{% block title %}Leaderboard &mdash; Apex Neon Racing{% endblock %}
+
+{% block content %}
+<h1 class="section-title">Global &amp; Weekly <span>Leaderboards</span></h1>
+
+<div class="grid-2" style="align-items: start;">
+    <div class="card">
+        <h2 class="section-title" style="font-size:1.25rem;">🏆 Global <span>Hall of Fame</span></h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Racer</th>
+                        <th>Car</th>
+                        <th>Wins</th>
+                        <th>Total Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in global_leaders %}
+                    <tr>
+                        <td><strong>#{{ forloop.counter }}</strong></td>
+                        <td>
+                            <div style="display:flex; align-items:center; gap:0.6rem;">
+                                <img src="{{ p.avatar_url }}" alt="{{ p.user.username }}" class="leader-avatar">
+                                <span>{{ p.user.username }}</span>
+                            </div>
+                        </td>
+                        <td style="color:var(--text-muted);">{{ p.selected_car.name|default:"-" }}</td>
+                        <td>{{ p.total_wins }}</td>
+                        <td style="font-family:var(--font-display); color:var(--neon-cyan);">{{ p.total_score }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" style="color:var(--text-muted);">No global records yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 class="section-title" style="font-size:1.25rem;">⚡ Weekly <span>Top Players</span></h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Racer</th>
+                        <th>Races</th>
+                        <th>Wins</th>
+                        <th>Weekly Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for w in weekly_leaders %}
+                    <tr>
+                        <td><strong>#{{ forloop.counter }}</strong></td>
+                        <td>
+                            <div style="display:flex; align-items:center; gap:0.6rem;">
+                                <img src="{{ w.avatar_url }}" alt="{{ w.user__username }}" class="leader-avatar">
+                                <span>{{ w.user__username }}</span>
+                            </div>
+                        </td>
+                        <td>{{ w.races }}</td>
+                        <td>{{ w.weekly_wins }}</td>
+                        <td style="font-family:var(--font-display); color:var(--neon-pink);">{{ w.weekly_score }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" style="color:var(--text-muted);">No races completed in the last 7 days.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

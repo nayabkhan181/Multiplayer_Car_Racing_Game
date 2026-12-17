@@ -1,0 +1,141 @@
+{% extends 'racing/base.html' %}
+
+{% block title %}Admin Dashboard &mdash; Apex Neon Racing{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+    <h1 class="section-title" style="margin-bottom:0;">Admin <span>Command Center</span></h1>
+    <a href="/admin/" class="btn btn-outline btn-sm">Open Django Admin</a>
+</div>
+
+<div class="grid-4" style="margin-bottom: 2rem;">
+    <div class="card"><small style="color:var(--text-muted);">Total Racers</small><div style="font-family:var(--font-display); font-size:1.8rem; color:var(--neon-cyan);">{{ stats.total_users }}</div></div>
+    <div class="card"><small style="color:var(--text-muted);">Races Completed</small><div style="font-family:var(--font-display); font-size:1.8rem; color:var(--neon-pink);">{{ stats.total_races }}</div></div>
+    <div class="card"><small style="color:var(--text-muted);">Active Rooms</small><div style="font-family:var(--font-display); font-size:1.8rem; color:var(--neon-lime);">{{ stats.active_rooms }}</div></div>
+    <div class="card"><small style="color:var(--text-muted);">Cars / Tracks</small><div style="font-family:var(--font-display); font-size:1.8rem; color:var(--neon-amber);">{{ stats.total_cars }} / {{ stats.total_tracks }}</div></div>
+</div>
+
+<div class="grid-2" style="margin-bottom: 2rem; align-items: start;">
+    <div class="card">
+        <h2 class="section-title" style="font-size:1.2rem;">Add New <span>Car</span></h2>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_car">
+            {% for field in car_form %}
+            <div class="form-group">
+                <label>{{ field.label }}</label>
+                {{ field }}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary btn-sm">Add Car</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2 class="section-title" style="font-size:1.2rem;">Add New <span>Track</span></h2>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_track">
+            {% for field in track_form %}
+            <div class="form-group">
+                <label>{{ field.label }}</label>
+                {{ field }}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-secondary btn-sm">Add Track</button>
+        </form>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-bottom: 2rem; align-items: start;">
+    <div class="card">
+        <h2 class="section-title" style="font-size:1.2rem;">Manage <span>Cars</span></h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Name</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                    {% for c in cars %}
+                    <tr>
+                        <td>{{ c.name }}</td>
+                        <td>{{ c.price }}</td>
+                        <td><span class="badge {% if c.is_active %}badge-lime{% else %}badge-pink{% endif %}">{% if c.is_active %}Active{% else %}Hidden{% endif %}</span></td>
+                        <td>
+                            <form method="post" style="display:inline;">{% csrf_token %}<input type="hidden" name="action" value="toggle_car"><input type="hidden" name="car_id" value="{{ c.id }}"><button class="btn btn-outline btn-sm">Toggle</button></form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 class="section-title" style="font-size:1.2rem;">Manage <span>Tracks</span></h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Name</th><th>Goal</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                    {% for t in tracks %}
+                    <tr>
+                        <td>{{ t.name }}</td>
+                        <td>{{ t.distance_goal }}m</td>
+                        <td><span class="badge {% if t.is_active %}badge-lime{% else %}badge-pink{% endif %}">{% if t.is_active %}Active{% else %}Hidden{% endif %}</span></td>
+                        <td>
+                            <form method="post" style="display:inline;">{% csrf_token %}<input type="hidden" name="action" value="toggle_track"><input type="hidden" name="track_id" value="{{ t.id }}"><button class="btn btn-outline btn-sm">Toggle</button></form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom: 2rem;">
+    <h2 class="section-title" style="font-size:1.2rem;">Manage <span>Users</span></h2>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Username</th><th>Coins</th><th>Total Score</th><th>Wins</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>{{ u.username }}</td>
+                    <td>{{ u.profile.coins }}</td>
+                    <td>{{ u.profile.total_score }}</td>
+                    <td>{{ u.profile.total_wins }}</td>
+                    <td><span class="badge {% if u.is_active %}badge-lime{% else %}badge-pink{% endif %}">{% if u.is_active %}Active{% else %}Disabled{% endif %}</span></td>
+                    <td>
+                        {% if u != request.user %}
+                        <form method="post" style="display:inline;">{% csrf_token %}<input type="hidden" name="action" value="toggle_user"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="btn btn-outline btn-sm">Toggle</button></form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <h2 class="section-title" style="font-size:1.2rem;">Recent <span>Race Records</span></h2>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Player</th><th>Track</th><th>Car</th><th>Score</th><th>Pos</th><th>Date</th></tr></thead>
+            <tbody>
+                {% for r in recent_races %}
+                <tr>
+                    <td>{{ r.user.username }}</td>
+                    <td>{{ r.track.name }}</td>
+                    <td>{{ r.car.name|default:"-" }}</td>
+                    <td>{{ r.score }}</td>
+                    <td>#{{ r.position }}/{{ r.total_players }}</td>
+                    <td>{{ r.created_at|date:"M d, H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" style="color:var(--text-muted);">No race records yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,177 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preparing Your Race &mdash; Apex Neon Racing</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #070913;
+            --neon-cyan: #00f3ff;
+            --neon-pink: #ff007f;
+            --neon-lime: #39ff14;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg-void);
+            background-image:
+                radial-gradient(circle at 20% 20%, rgba(0, 243, 255, 0.14), transparent 45%),
+                radial-gradient(circle at 80% 80%, rgba(255, 0, 127, 0.14), transparent 45%);
+            color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            transition: opacity 0.45s ease;
+        }
+        body.fade-out {
+            opacity: 0;
+        }
+        .preloader-box {
+            width: min(560px, 92vw);
+            text-align: center;
+            padding: 2.5rem 2rem;
+            border-radius: 22px;
+            background: rgba(14, 19, 36, 0.88);
+            border: 1px solid rgba(0, 243, 255, 0.28);
+            box-shadow: 0 0 60px rgba(0, 243, 255, 0.18);
+            backdrop-filter: blur(14px);
+        }
+        .brand-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            margin-bottom: 1.75rem;
+        }
+        .brand-title span {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 14px rgba(0, 243, 255, 0.7);
+        }
+        .track-stage {
+            position: relative;
+            height: 110px;
+            border-radius: 14px;
+            background: #0b0f1f;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+        }
+        .road-lines {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 200%;
+            height: 4px;
+            transform: translateY(-50%);
+            background: repeating-linear-gradient(90deg, rgba(0, 243, 255, 0.6) 0 36px, transparent 36px 72px);
+            animation: roadScroll 0.55s linear infinite;
+        }
+        @keyframes roadScroll {
+            from { transform: translate(0, -50%); }
+            to { transform: translate(-72px, -50%); }
+        }
+        .car-runner {
+            position: relative;
+            z-index: 2;
+            width: 110px;
+            margin-left: 10%;
+            animation: carDrive 1.8s ease-in-out infinite;
+            filter: drop-shadow(0 0 14px rgba(0, 243, 255, 0.75));
+        }
+        @keyframes carDrive {
+            0%, 100% { transform: translateX(0) translateY(0); }
+            50% { transform: translateX(220%) translateY(-2px); }
+        }
+        .exhaust {
+            position: absolute;
+            left: -26px;
+            top: 52%;
+            width: 28px;
+            height: 6px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, transparent, var(--neon-pink), var(--neon-cyan));
+            animation: flame 0.2s ease infinite alternate;
+        }
+        @keyframes flame {
+            from { width: 18px; opacity: 0.7; }
+            to { width: 34px; opacity: 1; }
+        }
+        .status-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #f8fafc;
+            margin-bottom: 1rem;
+        }
+        .progress-track {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 0.75rem;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink), var(--neon-lime));
+            box-shadow: 0 0 16px rgba(0, 243, 255, 0.65);
+            animation: fillBar 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes fillBar {
+            from { width: 0%; }
+            to { width: 100%; }
+        }
+        .sub-text {
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="preloader-box">
+        <div class="brand-title">⚡ APEX <span>NEON</span></div>
+
+        <div class="track-stage">
+            <div class="road-lines"></div>
+            <div class="car-runner">
+                <div class="exhaust"></div>
+                <svg viewBox="0 0 120 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 30L22 16C25 12 30 10 36 10H72C79 10 85 13 90 18L108 23C113 24 116 28 116 32V35H10V32C10 31 11 30 12 30Z" fill="#00f3ff"/>
+                    <path d="M35 13H69L82 21H28L35 13Z" fill="#0a0f1f"/>
+                    <rect x="20" y="25" width="84" height="4" rx="2" fill="#ff007f"/>
+                    <circle cx="32" cy="36" r="8" fill="#09090b" stroke="#00f3ff" stroke-width="2.5"/>
+                    <circle cx="92" cy="36" r="8" fill="#09090b" stroke="#00f3ff" stroke-width="2.5"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="status-text">Preparing Your Race...</div>
+        <div class="progress-track">
+            <div class="progress-fill"></div>
+        </div>
+        <div class="sub-text">Syncing garage telemetry &amp; loading dashboard</div>
+    </div>
+
+    <script>
+        const targetUrl = "{{ next_url|escapejs }}";
+        setTimeout(() => {
+            document.body.classList.add('fade-out');
+            setTimeout(() => {
+                window.location.href = targetUrl;
+            }, 380);
+        }, 1650);
+    </script>
+</body>
+</html>

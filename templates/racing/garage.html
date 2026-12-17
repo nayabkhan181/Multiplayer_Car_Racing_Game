@@ -1,0 +1,124 @@
+{% extends 'racing/base.html' %}
+
+{% block title %}Garage &amp; Upgrades &mdash; Apex Neon Racing{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+    <div>
+        <h1 class="section-title" style="margin-bottom:0.25rem;">Neon <span>Garage &amp; Tuning</span></h1>
+        <p style="color:var(--text-muted);">Select your car, customize neon paint, and upgrade Engine, Turbo, Handling, and Nitro.</p>
+    </div>
+    <div class="coin-pill" style="font-size:1rem; padding:0.55rem 1.1rem;">🪙 {{ profile.coins }} Coins</div>
+</div>
+
+<div class="grid-3">
+    {% for entry in car_entries %}
+    {% with car=entry.car stats=entry.stats %}
+    <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; {% if profile.selected_car_id == car.id %}border-color: var(--neon-cyan); box-shadow: var(--shadow-cyan);{% endif %}">
+        <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                <span class="badge badge-cyan">{{ car.get_body_style_display }}</span>
+                {% if profile.selected_car_id == car.id %}
+                <span class="badge badge-lime">Equipped</span>
+                {% elif car.id in unlocked_ids %}
+                <span class="badge badge-amber">Unlocked</span>
+                {% else %}
+                <span class="badge badge-pink">🪙 {{ car.price }}</span>
+                {% endif %}
+            </div>
+
+            <div style="height:105px; border-radius:12px; background:rgba(7,9,19,0.75); border:1px solid var(--border-glass); display:flex; align-items:center; justify-content:center; margin-bottom:1rem;">
+                <div style="width:92px; height:44px; border-radius:12px; background:{% if profile.selected_car_id == car.id %}{{ profile.selected_color }}{% else %}{{ car.primary_color }}{% endif %}; position:relative; box-shadow: 0 0 20px {% if profile.selected_car_id == car.id %}{{ profile.selected_color }}{% else %}{{ car.primary_color }}{% endif %}; display:flex; align-items:center; justify-content:center;">
+                    <div style="width:92px; height:6px; background:{{ car.accent_color }};"></div>
+                    <div style="position:absolute; left:24px; width:28px; height:30px; background:#0f172a; border-radius:6px;"></div>
+                </div>
+            </div>
+
+            <h3 style="font-family:var(--font-display); font-size:1.15rem; margin-bottom:0.35rem;">{{ car.name }}</h3>
+            <p style="color:var(--text-muted); font-size:0.84rem; margin-bottom:0.9rem;">{{ car.description }}</p>
+
+            <div class="stat-bar-row">
+                <div class="stat-bar-label"><span>Top Speed</span><span>{% if stats %}{{ stats.topSpeed }}{% else %}{{ car.top_speed }}{% endif %}</span></div>
+                <div class="stat-bar-track"><div class="stat-bar-fill" style="width:{% if stats %}{{ stats.topSpeed }}{% else %}{{ car.top_speed }}{% endif %}%;"></div></div>
+            </div>
+            <div class="stat-bar-row">
+                <div class="stat-bar-label"><span>Acceleration</span><span>{% if stats %}{{ stats.acceleration }}{% else %}{{ car.acceleration }}{% endif %}</span></div>
+                <div class="stat-bar-track"><div class="stat-bar-fill" style="width:{% if stats %}{{ stats.acceleration }}{% else %}{{ car.acceleration }}{% endif %}%;"></div></div>
+            </div>
+            <div class="stat-bar-row">
+                <div class="stat-bar-label"><span>Handling</span><span>{% if stats %}{{ stats.handling }}{% else %}{{ car.handling }}{% endif %}</span></div>
+                <div class="stat-bar-track"><div class="stat-bar-fill" style="width:{% if stats %}{{ stats.handling }}{% else %}{{ car.handling }}{% endif %}%;"></div></div>
+            </div>
+
+            {% if stats and stats.upgrade %}
+            <div class="upgrade-grid">
+                <div class="upgrade-box">
+                    <div>Engine Lv.{{ stats.upgrade.engine_level }}/5</div>
+                    {% if stats.upgrade.engine_level < 5 %}
+                    <form method="post" action="{% url 'upgrade_car' car.id %}" style="margin-top:0.35rem;">
+                        {% csrf_token %}<input type="hidden" name="stat" value="engine">
+                        <button type="submit" class="btn btn-outline btn-sm" style="width:100%; padding:0.25rem;">+1 (🪙 {% widthratio stats.upgrade.engine_level 1 120 %})</button>
+                    </form>
+                    {% else %}<span class="badge badge-lime" style="margin-top:0.3rem;">MAX</span>{% endif %}
+                </div>
+                <div class="upgrade-box">
+                    <div>Turbo Lv.{{ stats.upgrade.turbo_level }}/5</div>
+                    {% if stats.upgrade.turbo_level < 5 %}
+                    <form method="post" action="{% url 'upgrade_car' car.id %}" style="margin-top:0.35rem;">
+                        {% csrf_token %}<input type="hidden" name="stat" value="turbo">
+                        <button type="submit" class="btn btn-outline btn-sm" style="width:100%; padding:0.25rem;">+1 (🪙 {% widthratio stats.upgrade.turbo_level 1 120 %})</button>
+                    </form>
+                    {% else %}<span class="badge badge-lime" style="margin-top:0.3rem;">MAX</span>{% endif %}
+                </div>
+                <div class="upgrade-box">
+                    <div>Handling Lv.{{ stats.upgrade.handling_level }}/5</div>
+                    {% if stats.upgrade.handling_level < 5 %}
+                    <form method="post" action="{% url 'upgrade_car' car.id %}" style="margin-top:0.35rem;">
+                        {% csrf_token %}<input type="hidden" name="stat" value="handling">
+                        <button type="submit" class="btn btn-outline btn-sm" style="width:100%; padding:0.25rem;">+1 (🪙 {% widthratio stats.upgrade.handling_level 1 120 %})</button>
+                    </form>
+                    {% else %}<span class="badge badge-lime" style="margin-top:0.3rem;">MAX</span>{% endif %}
+                </div>
+                <div class="upgrade-box">
+                    <div>Nitro Lv.{{ stats.upgrade.nitro_level }}/5</div>
+                    {% if stats.upgrade.nitro_level < 5 %}
+                    <form method="post" action="{% url 'upgrade_car' car.id %}" style="margin-top:0.35rem;">
+                        {% csrf_token %}<input type="hidden" name="stat" value="nitro">
+                        <button type="submit" class="btn btn-outline btn-sm" style="width:100%; padding:0.25rem;">+1 (🪙 {% widthratio stats.upgrade.nitro_level 1 120 %})</button>
+                    </form>
+                    {% else %}<span class="badge badge-lime" style="margin-top:0.3rem;">MAX</span>{% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div style="margin-top:0.85rem;">
+            {% if car.id in unlocked_ids %}
+            <form method="post" action="{% url 'select_car' car.id %}">
+                {% csrf_token %}
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+                    {% for hex in palette %}
+                    <label style="cursor:pointer;">
+                        <input type="radio" name="color" value="{{ hex }}" {% if profile.selected_car_id == car.id and profile.selected_color == hex %}checked{% elif forloop.first and profile.selected_car_id != car.id %}checked{% endif %} style="display:none;">
+                        <span style="display:inline-block; width:22px; height:22px; border-radius:50%; background:{{ hex }}; border:2px solid rgba(255,255,255,0.4);"></span>
+                    </label>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="btn {% if profile.selected_car_id == car.id %}btn-outline{% else %}btn-primary{% endif %}" style="width:100%;">
+                    {% if profile.selected_car_id == car.id %}Update Paint{% else %}Equip Car{% endif %}
+                </button>
+            </form>
+            {% else %}
+            <form method="post" action="{% url 'unlock_car' car.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary" style="width:100%;" {% if profile.coins < car.price %}disabled style="opacity:0.5; cursor:not-allowed; width:100%;"{% endif %}>
+                    Unlock for 🪙 {{ car.price }}
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% endwith %}
+    {% endfor %}
+</div>
+{% endblock %}

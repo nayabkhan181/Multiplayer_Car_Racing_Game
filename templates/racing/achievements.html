@@ -1,0 +1,27 @@
+{% extends 'racing/base.html' %}
+
+{% block title %}Achievements &mdash; Apex Neon Racing{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+    <h1 class="section-title" style="margin-bottom:0;">Racer <span>Achievements</span></h1>
+    <span class="badge badge-lime" style="font-size:0.9rem; padding:0.45rem 0.9rem;">Unlocked: {{ unlocked_count }} / {{ total_count }}</span>
+</div>
+
+<div class="grid-3">
+    {% for item in items %}
+    <div class="card" style="{% if item.unlocked %}border-color: var(--neon-lime);{% else %}opacity: 0.65;{% endif %}">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+            <span style="font-size:2rem;">{{ item.achievement.icon }}</span>
+            {% if item.unlocked %}
+            <span class="badge badge-lime">Unlocked</span>
+            {% else %}
+            <span class="badge badge-amber">Reward: 🪙 {{ item.achievement.reward_coins }}</span>
+            {% endif %}
+        </div>
+        <h3 style="font-family:var(--font-display); font-size:1.1rem; margin-bottom:0.35rem;">{{ item.achievement.name }}</h3>
+        <p style="color:var(--text-muted); font-size:0.86rem;">{{ item.achievement.description }}</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

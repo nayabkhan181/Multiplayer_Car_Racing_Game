@@ -1,0 +1,87 @@
+{% extends 'racing/base.html' %}
+
+{% block title %}Multiplayer Lobby &mdash; Apex Neon Racing{% endblock %}
+
+{% block content %}
+<h1 class="section-title">Multiplayer <span>Lobby</span></h1>
+
+<div class="grid-2" style="margin-bottom: 2rem;">
+    <div class="card">
+        <h2 style="font-family:var(--font-display); font-size:1.2rem; margin-bottom:1rem;">Join by Room Code</h2>
+        <form method="post" action="{% url 'join_room' %}" style="display:flex; gap:0.75rem; align-items:center;">
+            {% csrf_token %}
+            {{ join_form.code }}
+            <button type="submit" class="btn btn-primary">Join Room</button>
+        </form>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-top:0.75rem;">Enter the 6-character code shared by your friend to join their private race.</p>
+    </div>
+
+    <div class="card">
+        <h2 style="font-family:var(--font-display); font-size:1.2rem; margin-bottom:1rem;">Create New Room</h2>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1rem;">Host a private or public race, pick the track, and invite up to 6 players.</p>
+        <a href="{% url 'create_room' %}" class="btn btn-secondary">+ Create Racing Room</a>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom: 2rem;">
+    <h2 class="section-title">Open Public <span>Rooms</span></h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Room</th>
+                    <th>Code</th>
+                    <th>Host</th>
+                    <th>Track</th>
+                    <th>Players</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in open_rooms %}
+                <tr>
+                    <td><strong>{{ r.name }}</strong></td>
+                    <td><span class="badge badge-cyan">{{ r.code }}</span></td>
+                    <td>{{ r.host.username }}</td>
+                    <td>{{ r.track.name }}</td>
+                    <td>{{ r.player_count }} / {{ r.max_players }}</td>
+                    <td><a href="{% url 'room_detail' r.code %}" class="btn btn-primary btn-sm">Join</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" style="color:var(--text-muted);">No open public rooms right now. Create one!</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if my_rooms %}
+<div class="card">
+    <h2 class="section-title">Your Recent <span>Rooms</span></h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Room</th>
+                    <th>Code</th>
+                    <th>Track</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in my_rooms %}
+                <tr>
+                    <td>{{ r.name }}</td>
+                    <td><span class="badge badge-pink">{{ r.code }}</span></td>
+                    <td>{{ r.track.name }}</td>
+                    <td>{{ r.get_status_display }}</td>
+                    <td><a href="{% url 'room_detail' r.code %}" class="btn btn-outline btn-sm">Open</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends 'racing/base.html' %}
+
+{% block title %}Create Room &mdash; Apex Neon Racing{% endblock %}
+
+{% block content %}
+<div style="max-width: 540px; margin: 1.5rem auto;">
+    <div class="card">
+        <h1 class="section-title">Create <span>Racing Room</span></h1>
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>Room Name</label>
+                {{ form.name }}
+            </div>
+            <div class="form-group">
+                <label>Select Track</label>
+                {{ form.track }}
+            </div>
+            <div class="form-group">
+                <label>Max Players</label>
+                {{ form.max_players }}
+            </div>
+            <div class="form-group" style="display:flex; align-items:center; gap:0.6rem;">
+                {{ form.is_private }}
+                <label style="margin:0;">Private Room (Join by code only)</label>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Create Room &amp; Enter Lobby</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

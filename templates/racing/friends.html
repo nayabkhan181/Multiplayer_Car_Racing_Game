@@ -1,0 +1,92 @@
+{% extends 'racing/base.html' %}
+
+{% block title %}Friends &mdash; Apex Neon Racing{% endblock %}
+
+{% block content %}
+<h1 class="section-title">Racing <span>Friends &amp; Rivals</span></h1>
+
+<div class="grid-2" style="margin-bottom: 2rem;">
+    <div class="card">
+        <h2 style="font-family:var(--font-display); font-size:1.2rem; margin-bottom:1rem;">Add Friend by Username</h2>
+        <form method="post" style="display:flex; gap:0.65rem;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="send_request">
+            <input type="text" name="username" class="form-input" placeholder="Enter racer username..." required>
+            <button type="submit" class="btn btn-primary btn-sm">Send Request</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2 style="font-family:var(--font-display); font-size:1.2rem; margin-bottom:1rem;">Find Racers</h2>
+        <form method="get" style="display:flex; gap:0.65rem;">
+            <input type="text" name="q" value="{{ query }}" class="form-input" placeholder="Search racers...">
+            <button type="submit" class="btn btn-outline btn-sm">Search</button>
+        </form>
+        {% if search_results %}
+        <div style="margin-top:0.85rem; display:flex; flex-direction:column; gap:0.5rem;">
+            {% for u in search_results %}
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0.75rem; border-radius:8px; background:rgba(7,9,19,0.6);">
+                <span>{{ u.username }}</span>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="send_request">
+                    <input type="hidden" name="username" value="{{ u.username }}">
+                    <button type="submit" class="btn btn-secondary btn-sm">+ Add</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if incoming %}
+<div class="card" style="margin-bottom: 2rem; border-color: rgba(0, 243, 255, 0.35);">
+    <h2 class="section-title" style="font-size:1.2rem;">Incoming <span>Requests</span></h2>
+    <div style="display:flex; flex-direction:column; gap:0.7rem;">
+        {% for req in incoming %}
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem; border-radius:10px; background:rgba(7,9,19,0.65);">
+            <strong>{{ req.from_user.username }}</strong>
+            <div style="display:flex; gap:0.5rem;">
+                <form method="post">{% csrf_token %}<input type="hidden" name="action" value="accept_request"><input type="hidden" name="request_id" value="{{ req.id }}"><button class="btn btn-success btn-sm">Accept</button></form>
+                <form method="post">{% csrf_token %}<input type="hidden" name="action" value="decline_request"><input type="hidden" name="request_id" value="{{ req.id }}"><button class="btn btn-outline btn-sm">Decline</button></form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <h2 class="section-title" style="font-size:1.2rem;">Your <span>Friends ({{ friends_list|length }})</span></h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Racer</th>
+                    <th>Rank</th>
+                    <th>Score</th>
+                    <th>Wins</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in friends_list %}
+                <tr>
+                    <td><strong>{{ f.user.username }}</strong></td>
+                    <td><span class="badge badge-cyan">{{ f.profile.rank_title }}</span></td>
+                    <td style="font-family:var(--font-display); color:var(--neon-cyan);">{{ f.profile.total_score }}</td>
+                    <td>{{ f.profile.total_wins }}</td>
+                    <td style="display:flex; gap:0.5rem;">
+                        <a href="{% url 'create_room' %}" class="btn btn-primary btn-sm">Invite to Room</a>
+                        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_friend"><input type="hidden" name="request_id" value="{{ f.friendship_id }}"><button class="btn btn-outline btn-sm">Remove</button></form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" style="color:var(--text-muted);">No friends added yet. Search or send a request above!</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
